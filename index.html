@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNO Visa 離境及續期計算機</title>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #ecfeff 100%);
+      --card-bg: rgba(255, 255, 255, 0.84);
+      --card-border: rgba(255, 255, 255, 0.9);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --border: #e2e8f0;
+      --radius: 20px;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-sub);
+    }
+
+    /* 備份工具列 */
+    .backup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    .backup-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .backup-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .backup-status {
+      width: 100%;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-top: 2px;
+    }
+
+    .backup-status.success {
+      background: var(--success-bg);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .backup-status.danger {
+      background: var(--danger-bg);
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .icon-box.purple { background: #f3e8ff; color: #7c3aed; }
+    .icon-box.teal { background: #ccfbf1; color: #0d9488; }
+    .icon-box.amber { background: #fef3c7; color: #d97706; }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.02em;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-main);
+      background: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    input[type="text"].invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    /* 自訂 dd/mm/yyyy 輸入框 + 原生月曆按鈕 */
+    .date-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .date-wrap input[type="text"] {
+      padding-right: 40px;
+    }
+
+    .picker-trigger {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .picker-trigger:hover {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+
+    .picker-trigger input[type="date"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .picker-trigger input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.25s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid transparent;
+    }
+
+    .alert.info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .alert.success { background: var(--success-bg); color: #065f46; border-color: #a7f3d0; }
+    .alert.warning { background: var(--warning-bg); color: #92400e; border-color: #fde68a; }
+    .alert.danger { background: var(--danger-bg); color: #991b1b; border-color: #fecaca; }
+
+    .milestone-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .milestone-box.highlight {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .m-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .m-date {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .m-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    .custom-ilr-bar {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .custom-ilr-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .custom-ilr-controls .date-wrap {
+      width: 165px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s, background 0.2s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline { background: #ffffff; color: var(--primary); border: 1.5px solid #bfdbfe; font-size: 13px; padding: 8px 13px; }
+    .btn-outline:hover { background: var(--primary-soft); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); font-size: 13px; padding: 8px 13px; }
+    .btn-soft:hover { background: #dbeafe; }
+    .btn-ghost { background: #e2e8f0; color: var(--text-main); font-size: 12px; padding: 8px 12px; }
+    .btn-ghost:hover { background: #cbd5e1; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-bg); color: var(--danger); padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .metric-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .metric-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .metric-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .metric-limit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background-color 0.3s ease;
+      background: var(--success);
+    }
+
+    .progress-fill.warn { background: var(--warning); }
+    .progress-fill.danger { background: var(--danger); }
+
+    .metric-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .trip-form {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .trip-form { grid-template-columns: 1fr; }
+    }
+
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trip-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .trip-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trip-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .trip-dates {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .trip-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .days-pill {
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 8px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: inherit;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 20px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      font-size: 13px;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-top">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        支援 Section 3C 續簽保障計算（dd/mm/yyyy）
+      </div>
+      <h1>BNO Visa 離境及續期計算機</h1>
+      <p class="subtitle">精準追蹤 ILR 滾動 180 日、入籍 450/90 日限制與續簽時間軸</p>
+    </header>
+
+    <!-- 資料備份與還原工具列 -->
+    <div class="backup-bar">
+      <div class="backup-info">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>資料備份與換機還原（建議定期匯出 .json 保存）</span>
+      </div>
+      <div class="backup-actions">
+        <button type="button" class="btn btn-soft" id="exportBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          匯出備份檔
+        </button>
+        <button type="button" class="btn btn-outline" id="importBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          匯入備份檔
+        </button>
+        <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+      <div id="backupStatus" class="backup-status hidden"></div>
+    </div>
+
+    <!-- 1. 首次簽證與到埗設定 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div>
+          <div class="card-title">1. 首次簽證與到埗設定</div>
+          <div class="card-desc">決定 5 年居留起算日，並檢查批准日至抵英日是否超過 180 天</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="initialDuration">首次 BNO Visa 年期</label>
+          <select id="initialDuration">
+            <option value="30">2.5 年（30 個月）</option>
+            <option value="60">5 年（60 個月）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="validFrom">簽證批准日（Valid From）</label>
+          <div class="date-wrap">
+            <input type="text" id="validFrom" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="validFrom_picker" tabindex="-1" aria-label="選擇簽證批准日" />
+            </span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="initialExpiry">首次簽證到期日（可微調）</label>
+          <div class="date-wrap">
+            <input type="text" id="initialExpiry" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="initialExpiry_picker" tabindex="-1" aria-label="選擇首次簽證到期日" />
+            </span>
+          </div>
+          <span class="field-hint">系統會自動推算，你亦可按 eVisa / BRP 實際日期微調</span>
+        </div>
+        <div class="field">
+          <label for="arrivalDate">首次抵英日期（Arrival Date）</label>
+          <div class="date-wrap">
+            <input type="text" id="arrivalDate" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="arrivalDate_picker" tabindex="-1" aria-label="選擇首次抵英日期" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div id="arrivalAlert" class="alert info hidden"></div>
+    </section>
+
+    <!-- 2. BNO Visa 續期設定 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="icon-box purple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </div>
+        <div>
+          <div class="card-title">2. BNO Visa 續期設定</div>
+          <div class="card-desc">分開處理「遞交申請日」與「批准日」，準確計算 Section 3C 保障及 28 日結轉上限</div>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">包含續簽計算（2.5 年簽證必選；5 年簽證如需補簽可開啟）</span>
+        <label class="switch">
+          <input type="checkbox" id="hasRenewal" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="renewalFields" class="grid-3">
+        <div class="field">
+          <label for="renewalDuration">續期年期</label>
+          <select id="renewalDuration">
+            <option value="30">2.5 年（30 個月）</option>
+            <option value="60">5 年（60 個月）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="renewalAppDate">續簽遞交申請日（Application Date）</label>
+          <div class="date-wrap">
+            <input type="text" id="renewalAppDate" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="renewalAppDate_picker" tabindex="-1" aria-label="選擇續簽遞交申請日" />
+            </span>
+          </div>
+          <span class="field-hint">只要早於或等於舊到期日遞交即屬合法續簽</span>
+        </div>
+        <div class="field">
+          <label for="renewalApprovalDate">續簽批准日 / 預計獲批日（Approval Date）</label>
+          <div class="date-wrap">
+            <input type="text" id="renewalApprovalDate" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="renewalApprovalDate_picker" tabindex="-1" aria-label="選擇續簽批准日" />
+            </span>
+          </div>
+          <span class="field-hint">決定新簽證到期日及是否觸發 28 日結轉上限</span>
+        </div>
+      </div>
+
+      <div id="renewalAlert" class="alert info hidden"></div>
+    </section>
+
+    <!-- 3. 里程碑時間軸 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="icon-box teal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div>
+          <div class="card-title">3. 里程碑時間軸與簽證覆蓋分析</div>
+          <div class="card-desc">自動推算最早 ILR 申請日（滿 5 年前 28 日）及 5+1 入籍日期</div>
+        </div>
+      </div>
+
+      <div class="grid-5">
+        <div class="milestone-box">
+          <div class="m-label">5 年居住起算日</div>
+          <div class="m-date" id="mStart">—</div>
+          <div class="m-sub" id="mStartNote">待輸入日期</div>
+        </div>
+        <div class="milestone-box">
+          <div class="m-label">首次簽證到期日</div>
+          <div class="m-date" id="mInitExp">—</div>
+          <div class="m-sub">首段簽證終止</div>
+        </div>
+        <div class="milestone-box">
+          <div class="m-label">最終簽證到期日</div>
+          <div class="m-date" id="mFinalExp">—</div>
+          <div class="m-sub" id="mFinalExpNote">含續期覆蓋</div>
+        </div>
+        <div class="milestone-box highlight">
+          <div class="m-label">最早可申請 ILR 日</div>
+          <div class="m-date" id="mEarliestIlr">—</div>
+          <div class="m-sub">滿 5 年前 28 日</div>
+        </div>
+        <div class="milestone-box highlight">
+          <div class="m-label">預計最早入籍日</div>
+          <div class="m-date" id="mEarliestBc">—</div>
+          <div class="m-sub">目標 ILR 日 + 12 個月</div>
+        </div>
+      </div>
+
+      <div class="custom-ilr-bar">
+        <div>
+          <div style="font-size:13px;font-weight:700;">目標 ILR 申請日（用於計算以下離境合規日數）</div>
+          <div style="font-size:11px;color:var(--text-muted);">預設為最早可申請日，你可自行調整以模擬延後申請的影響</div>
+        </div>
+        <div class="custom-ilr-controls">
+          <div class="date-wrap">
+            <input type="text" id="targetIlrDate" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="targetIlrDate_picker" tabindex="-1" aria-label="選擇目標 ILR 申請日" />
+            </span>
+          </div>
+          <button type="button" class="btn btn-ghost" id="resetIlrBtn">重設為最早日期</button>
+        </div>
+      </div>
+
+      <div id="coverageAlert" class="alert info hidden"></div>
+    </section>
+
+    <!-- 4. 離境合規儀表板 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="icon-box amber">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        </div>
+        <div>
+          <div class="card-title">4. 離境日數合規儀表板</div>
+          <div class="card-desc">只計算「完整離境日數」（離英當天與抵英當天不計入）</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">ILR：任何滾動 12 個月最高離境</span>
+            <span><span class="metric-val" id="valRolling">0</span> <span class="metric-limit">/ 180 日</span></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="barRolling" style="width:0%"></div></div>
+          <div class="metric-note" id="noteRolling">5 年居留期內任何連續 365 日不可多於 180 日</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">ILR：申請前最後 12 個月離境</span>
+            <span><span class="metric-val" id="valIlrLast12">0</span> <span class="metric-limit">/ 180 日</span></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="barIlrLast12" style="width:0%"></div></div>
+          <div class="metric-note" id="noteIlrLast12">目標 ILR 申請日前 12 個月內的離境總數</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">入籍（BC）：申請前 5 年總離境</span>
+            <span><span class="metric-val" id="valBc5y">0</span> <span class="metric-limit">/ 450 日</span></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="barBc5y" style="width:0%"></div></div>
+          <div class="metric-note" id="noteBc5y">預計入籍日前 5 年總計不可多於 450 日</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">入籍（BC）：申請前最後 12 個月</span>
+            <span><span class="metric-val" id="valBcLast12">0</span> <span class="metric-limit">/ 90 日</span></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="barBcLast12" style="width:0%"></div></div>
+          <div class="metric-note" id="noteBcLast12">預計入籍日前 12 個月內不可多於 90 日</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 離境行程紀錄 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </div>
+        <div>
+          <div class="card-title">5. 離境行程紀錄</div>
+          <div class="card-desc">記錄所有離開英國的行程，系統會即時更新上方所有指標</div>
+        </div>
+      </div>
+
+      <form id="tripForm" class="trip-form">
+        <div class="field">
+          <label for="tripName">行程名稱</label>
+          <input type="text" id="tripName" placeholder="例如：回港探親、東京旅行" />
+        </div>
+        <div class="field">
+          <label for="tripDep">離英日期</label>
+          <div class="date-wrap">
+            <input type="text" id="tripDep" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" required />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="tripDep_picker" tabindex="-1" aria-label="選擇離英日期" />
+            </span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="tripRet">回英日期</label>
+          <div class="date-wrap">
+            <input type="text" id="tripRet" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" required />
+            <span class="picker-trigger" title="選擇日期">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="tripRet_picker" tabindex="-1" aria-label="選擇回英日期" />
+            </span>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">＋ 新增行程</button>
+      </form>
+
+      <div id="tripList" class="trip-list"></div>
+    </section>
+
+    <footer>
+      <div class="footer-links">
+        <button type="button" class="link-btn" onclick="openModal('disclaimerModal')">免責聲明</button>
+        <button type="button" class="link-btn" onclick="openModal('privacyModal')">私隱條例與資料管理</button>
+      </div>
+      <div>所有資料僅儲存在你的瀏覽器本地，不會上傳至任何伺服器。</div>
+    </footer>
+  </div>
+
+  <!-- 免責聲明 Modal -->
+  <div id="disclaimerModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('disclaimerModal')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">免責聲明</div>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('disclaimerModal')">關閉</button>
+      </div>
+      <div class="modal-body">
+        <p>1. 本計算機僅供一般資訊參考及個人行程規劃之用，<strong>並不構成任何英國移民法律建議</strong>。</p>
+        <p>2. 英國內政部（Home Office）對 BNO Visa、無限期居留（ILR）、Section 3C Leave 及英國入籍（British Citizenship）的政策、連續居留計算方式與酌情權條款可能隨時修訂。</p>
+        <p>3. 計算結果高度依賴用戶輸入的日期準確性（包括實際出入境日期、eVisa 有效期等）。在正式遞交任何簽證、續簽、ILR 或入籍申請前，請務必查閱 <a href="https://www.gov.uk/british-national-overseas-bno-visa" target="_blank" rel="noopener">GOV.UK 官方指引</a>，或諮詢受 OISC / SRA 規管的英國註冊移民顧問或律師。</p>
+        <p>4. 對於因使用本工具而導致的任何直接或間接損失、申請延誤或拒簽，開發者概不承擔任何法律責任。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('disclaimerModal')">我明白</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 私隱條例 Modal -->
+  <div id="privacyModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('privacyModal')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">私隱條例與本地資料管理</div>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('privacyModal')">關閉</button>
+      </div>
+      <div class="modal-body">
+        <p>1. <strong>零伺服器收集</strong>：本工具為純前端應用程式，不會將你的簽證日期、續簽紀錄或離境行程傳送至任何外部伺服器或第三方機構。</p>
+        <p>2. <strong>本地儲存與備份</strong>：資料僅儲存在你的瀏覽器本地空間內。由於部分內嵌網頁環境或手機瀏覽器可能會自動清除本地快取，建議使用頂部的「匯出備份檔」保存副本。</p>
+        <p>3. <strong>資料控制權</strong>：如你正在使用公用電腦，或希望完全重置紀錄，可點擊下方按鈕立即永久清除所有儲存在本機的資料。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="clearAllBtn">一鍵清除所有本地資料</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('privacyModal')">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bno_visa_calc_v3_sec3c';
+    const MS_PER_DAY = 86400000;
+
+    function getDefaultState() {
+      return {
+        initialDuration: 30,
+        validFrom: '',
+        initialExpiry: '',
+        initialExpiryManual: false,
+        arrivalDate: '',
+        hasRenewal: true,
+        renewalDuration: 30,
+        renewalAppDate: '',
+        renewalApprovalDate: '',
+        customTargetIlr: '',
+        trips: []
+      };
+    }
+
+    function safeLoad() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...getDefaultState(), ...JSON.parse(raw) } : null;
+      } catch (e) { return null; }
+    }
+
+    function safeSave(data) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function safeClear() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    // 內部統一使用 ISO (YYYY-MM-DD) 運算，畫面統一顯示 dd/mm/yyyy
+    function parseISO(str) {
+      if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+      const [y, m, d] = str.split('-').map(Number);
+      const ms = Date.UTC(y, m - 1, d);
+      const chk = new Date(ms);
+      if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== d) return null;
+      return ms;
+    }
+
+    function formatISO(ms) {
+      if (ms === null || isNaN(ms)) return '';
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDMY(ms) {
+      if (ms === null || isNaN(ms)) return '—';
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${day}/${m}/${y}`;
+    }
+
+    function isoToDMY(iso) {
+      const ms = parseISO(iso);
+      return ms !== null ? formatDMY(ms) : '';
+    }
+
+    function parseDMYToISO(str) {
+      if (!str) return '';
+      const clean = str.trim().replace(/[-.]/g, '/');
+      const match = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!match) return null;
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const ms = Date.UTC(year, month - 1, day);
+      const chk = new Date(ms);
+      if (chk.getUTCFullYear() !== year || chk.getUTCMonth() !== month - 1 || chk.getUTCDate() !== day) return null;
+      return formatISO(ms);
+    }
+
+    function dayIndex(ms) {
+      return Math.floor(ms / MS_PER_DAY);
+    }
+
+    function addDaysUTC(ms, days) {
+      return ms + days * MS_PER_DAY;
+    }
+
+    function addMonthsUTC(ms, months) {
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = d.getUTCMonth();
+      const day = d.getUTCDate();
+      const targetMonthIndex = m + months;
+      const targetYear = y + Math.floor(targetMonthIndex / 12);
+      const normMonth = ((targetMonthIndex % 12) + 12) % 12;
+      const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, normMonth + 1, 0)).getUTCDate();
+      return Date.UTC(targetYear, normMonth, Math.min(day, lastDayOfTargetMonth));
+    }
+
+    function escapeHtml(text) {
+      return String(text || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    let state = safeLoad() || getDefaultState();
+
+    const els = {
+      exportBtn: document.getElementById('exportBtn'),
+      importBtn: document.getElementById('importBtn'),
+      importFileInput: document.getElementById('importFileInput'),
+      backupStatus: document.getElementById('backupStatus'),
+      initialDuration: document.getElementById('initialDuration'),
+      validFrom: document.getElementById('validFrom'),
+      initialExpiry: document.getElementById('initialExpiry'),
+      arrivalDate: document.getElementById('arrivalDate'),
+      arrivalAlert: document.getElementById('arrivalAlert'),
+      hasRenewal: document.getElementById('hasRenewal'),
+      renewalFields: document.getElementById('renewalFields'),
+      renewalDuration: document.getElementById('renewalDuration'),
+      renewalAppDate: document.getElementById('renewalAppDate'),
+      renewalApprovalDate: document.getElementById('renewalApprovalDate'),
+      renewalAlert: document.getElementById('renewalAlert'),
+      mStart: document.getElementById('mStart'),
+      mStartNote: document.getElementById('mStartNote'),
+      mInitExp: document.getElementById('mInitExp'),
+      mFinalExp: document.getElementById('mFinalExp'),
+      mFinalExpNote: document.getElementById('mFinalExpNote'),
+      mEarliestIlr: document.getElementById('mEarliestIlr'),
+      mEarliestBc: document.getElementById('mEarliestBc'),
+      targetIlrDate: document.getElementById('targetIlrDate'),
+      resetIlrBtn: document.getElementById('resetIlrBtn'),
+      coverageAlert: document.getElementById('coverageAlert'),
+      valRolling: document.getElementById('valRolling'),
+      barRolling: document.getElementById('barRolling'),
+      valIlrLast12: document.getElementById('valIlrLast12'),
+      barIlrLast12: document.getElementById('barIlrLast12'),
+      valBc5y: document.getElementById('valBc5y'),
+      barBc5y: document.getElementById('barBc5y'),
+      valBcLast12: document.getElementById('valBcLast12'),
+      barBcLast12: document.getElementById('barBcLast12'),
+      tripForm: document.getElementById('tripForm'),
+      tripName: document.getElementById('tripName'),
+      tripDep: document.getElementById('tripDep'),
+      tripRet: document.getElementById('tripRet'),
+      tripList: document.getElementById('tripList'),
+      clearAllBtn: document.getElementById('clearAllBtn')
+    };
+
+    let backupStatusTimer = null;
+    function showBackupStatus(type, message) {
+      els.backupStatus.className = `backup-status ${type}`;
+      els.backupStatus.textContent = message;
+      clearTimeout(backupStatusTimer);
+      backupStatusTimer = setTimeout(() => {
+        els.backupStatus.className = 'backup-status hidden';
+      }, 6000);
+    }
+
+    // 匯出備份檔 (.json)
+    els.exportBtn.addEventListener('click', () => {
+      try {
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const filename = `bno-visa-backup-${dd}-${mm}-${yyyy}.json`;
+
+        const payload = {
+          app: 'BNO_VISA_CALCULATOR',
+          version: 3,
+          exportedAt: now.toISOString(),
+          data: state
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showBackupStatus('success', `已匯出備份檔「${filename}」（包含 ${state.trips.length} 筆離境紀錄）。請妥善保存此檔案。`);
+      } catch (err) {
+        showBackupStatus('danger', '匯出失敗：你的瀏覽器環境可能限制檔案下載，請嘗試在獨立分頁開啟。');
+      }
+    });
+
+    // 匯入備份檔 (.json)
+    els.importBtn.addEventListener('click', () => {
+      els.importFileInput.value = '';
+      els.importFileInput.click();
+    });
+
+    els.importFileInput.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const imported = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+
+          if (!imported || typeof imported !== 'object' || !Array.isArray(imported.trips)) {
+            throw new Error('無效的備份檔格式');
+          }
+
+          const defaults = getDefaultState();
+          const cleanTrips = imported.trips
+            .filter(t => t && typeof t === 'object' && parseISO(t.dep) && parseISO(t.ret))
+            .map(t => ({
+              id: String(t.id || (Date.now() + Math.random().toString(16).slice(2, 6))),
+              name: String(t.name || '離境行程'),
+              dep: t.dep,
+              ret: t.ret
+            }));
+
+          state = {
+            ...defaults,
+            initialDuration: Number(imported.initialDuration) === 60 ? 60 : 30,
+            validFrom: parseISO(imported.validFrom) ? imported.validFrom : '',
+            initialExpiry: parseISO(imported.initialExpiry) ? imported.initialExpiry : '',
+            initialExpiryManual: Boolean(imported.initialExpiryManual),
+            arrivalDate: parseISO(imported.arrivalDate) ? imported.arrivalDate : '',
+            hasRenewal: imported.hasRenewal !== undefined ? Boolean(imported.hasRenewal) : true,
+            renewalDuration: Number(imported.renewalDuration) === 60 ? 60 : 30,
+            renewalAppDate: parseISO(imported.renewalAppDate) ? imported.renewalAppDate : '',
+            renewalApprovalDate: parseISO(imported.renewalApprovalDate) ? imported.renewalApprovalDate : '',
+            customTargetIlr: parseISO(imported.customTargetIlr) ? imported.customTargetIlr : '',
+            trips: cleanTrips
+          };
+
+          syncInputsFromState();
+          calculateAndRender();
+          showBackupStatus('success', `已成功匯入備份檔「${file.name}」（共還原 ${cleanTrips.length} 筆離境行程）。`);
+        } catch (err) {
+          showBackupStatus('danger', '匯入失敗：檔案格式不正確，請確認選取的是本計算機匯出的 .json 備份檔。');
+        }
+      };
+      reader.onerror = () => {
+        showBackupStatus('danger', '讀取檔案時發生錯誤，請重新嘗試。');
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    function setDateField(id, isoVal) {
+      const textEl = document.getElementById(id);
+      const pickerEl = document.getElementById(id + '_picker');
+      if (textEl) {
+        textEl.value = isoToDMY(isoVal);
+        textEl.classList.remove('invalid');
+      }
+      if (pickerEl) {
+        pickerEl.value = isoVal || '';
+      }
+    }
+
+    function bindDateInput(id, onValidISO) {
+      const textEl = document.getElementById(id);
+      const pickerEl = document.getElementById(id + '_picker');
+
+      textEl.addEventListener('input', e => {
+        const raw = e.target.value;
+        const digits = raw.replace(/\D/g, '').slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 4) {
+          formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        } else if (digits.length > 2) {
+          formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        }
+        if (raw !== formatted && e.inputType !== 'deleteContentBackward') {
+          e.target.value = formatted;
+        }
+
+        const val = e.target.value.trim();
+        if (!val) {
+          textEl.classList.remove('invalid');
+          if (pickerEl) pickerEl.value = '';
+          if (onValidISO) onValidISO('');
+          return;
+        }
+
+        if (val.length === 10) {
+          const iso = parseDMYToISO(val);
+          if (iso) {
+            textEl.classList.remove('invalid');
+            if (pickerEl) pickerEl.value = iso;
+            if (onValidISO) onValidISO(iso);
+          } else {
+            textEl.classList.add('invalid');
+          }
+        } else {
+          textEl.classList.remove('invalid');
+        }
+      });
+
+      textEl.addEventListener('blur', () => {
+        const val = textEl.value.trim();
+        if (!val) {
+          textEl.classList.remove('invalid');
+          if (pickerEl) pickerEl.value = '';
+          if (onValidISO) onValidISO('');
+          return;
+        }
+        const iso = parseDMYToISO(val);
+        if (iso) {
+          textEl.value = isoToDMY(iso);
+          textEl.classList.remove('invalid');
+          if (pickerEl) pickerEl.value = iso;
+          if (onValidISO) onValidISO(iso);
+        } else {
+          textEl.classList.add('invalid');
+        }
+      });
+
+      if (pickerEl) {
+        pickerEl.addEventListener('change', e => {
+          const iso = e.target.value;
+          textEl.value = isoToDMY(iso);
+          textEl.classList.remove('invalid');
+          if (onValidISO) onValidISO(iso);
+        });
+      }
+    }
+
+    function syncInputsFromState() {
+      els.initialDuration.value = String(state.initialDuration);
+      setDateField('validFrom', state.validFrom);
+      setDateField('initialExpiry', state.initialExpiry);
+      setDateField('arrivalDate', state.arrivalDate);
+      els.hasRenewal.checked = Boolean(state.hasRenewal);
+      els.renewalDuration.value = String(state.renewalDuration);
+      setDateField('renewalAppDate', state.renewalAppDate);
+      setDateField('renewalApprovalDate', state.renewalApprovalDate);
+      els.renewalFields.classList.toggle('hidden', !state.hasRenewal);
+    }
+
+    function setAlert(el, type, html) {
+      if (!html) {
+        el.className = 'alert hidden';
+        el.innerHTML = '';
+        return;
+      }
+      el.className = `alert ${type}`;
+      el.innerHTML = `<div>${html}</div>`;
+    }
+
+    function updateProgress(valEl, barEl, days, limit) {
+      valEl.textContent = days;
+      const pct = Math.min(100, Math.round((days / limit) * 100));
+      barEl.style.width = pct + '%';
+      barEl.className = 'progress-fill';
+      if (days > limit) {
+        barEl.classList.add('danger');
+        valEl.style.color = 'var(--danger)';
+      } else if (days >= limit * 0.85) {
+        barEl.classList.add('warn');
+        valEl.style.color = 'var(--warning)';
+      } else {
+        valEl.style.color = 'var(--text-main)';
+      }
+    }
+
+    function calculateAndRender() {
+      safeSave(state);
+
+      const validFromMs = parseISO(state.validFrom);
+      const arrivalMs = parseISO(state.arrivalDate);
+      const initExpMs = parseISO(state.initialExpiry);
+
+      // 1. 到埗間隔與 5 年起算日
+      let startMs = null;
+      let includePreArrivalAsAbsence = false;
+
+      if (validFromMs && arrivalMs) {
+        const gapDays = dayIndex(arrivalMs) - dayIndex(validFromMs);
+        if (gapDays < 0) {
+          startMs = arrivalMs;
+          setAlert(els.arrivalAlert, 'warning', '<strong>日期提示：</strong>首次抵英日期早於簽證批准日，請確認日期是否正確。目前暫以抵英日起算。');
+        } else if (gapDays <= 180) {
+          startMs = validFromMs;
+          includePreArrivalAsAbsence = true;
+          setAlert(els.arrivalAlert, 'success', `<strong>未超過 180 日（相隔 ${gapDays} 日）：</strong>5 年居留期可由<strong>簽證批准日</strong>起算，讓你提早符合 ILR 資格；但批准日至抵英日之間的 ${gapDays} 日會計入首年離境日數。`);
+        } else {
+          startMs = arrivalMs;
+          setAlert(els.arrivalAlert, 'warning', `<strong>超過 180 日（相隔 ${gapDays} 日）：</strong>由於批准日至抵英日多於 180 日，5 年居留期須由<strong>首次抵英日</strong>起算，批准日前後的空窗日數不計入離境額度。`);
+        }
+      } else if (validFromMs) {
+        startMs = validFromMs;
+        setAlert(els.arrivalAlert, 'info', '請填寫「首次抵英日期」，系統會自動判斷是否超過 180 日限制。');
+      } else {
+        setAlert(els.arrivalAlert, '', '');
+      }
+
+      // 2. 續期計算（分開遞交日與批准日，支援 Section 3C）
+      let finalExpMs = initExpMs;
+      let finalExpNote = '首段簽證到期日';
+
+      if (state.hasRenewal) {
+        const appMs = parseISO(state.renewalAppDate);
+        const approvalMs = parseISO(state.renewalApprovalDate);
+        const renMonths = Number(state.renewalDuration) || 30;
+
+        if (!initExpMs) {
+          setAlert(els.renewalAlert, 'info', '請先填寫「首次簽證批准日」或「首次簽證到期日」，以計算續期影響。');
+        } else if (!appMs && !approvalMs) {
+          setAlert(els.renewalAlert, 'info', '請填寫「續簽遞交申請日」及「續簽批准日（或預計獲批日）」。');
+        } else {
+          const isLateApplication = appMs && (dayIndex(appMs) > dayIndex(initExpMs));
+
+          if (approvalMs) {
+            const diffFromOldExp = dayIndex(initExpMs) - dayIndex(approvalMs);
+
+            if (isLateApplication) {
+              finalExpMs = addMonthsUTC(approvalMs, renMonths);
+              finalExpNote = '逾期續簽後推算';
+              const lateDays = dayIndex(appMs) - dayIndex(initExpMs);
+              setAlert(els.renewalAlert, 'danger', `<strong>警告：逾期遞交申請（晚了 ${lateDays} 日）！</strong>遞交日（${formatDMY(appMs)}）晚於舊簽證到期日（${formatDMY(initExpMs)}），無法享有 Section 3C 保障，可能構成斷簽（Overstaying）並影響 5 年連續居留資格，建議立即諮詢英國註冊移民律師。`);
+            } else if (diffFromOldExp < 0) {
+              const waitDays = Math.abs(diffFromOldExp);
+              finalExpMs = addMonthsUTC(approvalMs, renMonths);
+              finalExpNote = '受 Section 3C 保障';
+              const appText = appMs ? `你在舊簽證到期前（${formatDMY(appMs)}）已遞交申請，` : '如你在舊簽證到期前已遞交申請，';
+              setAlert(els.renewalAlert, 'success', `<strong>完全正常（受 Section 3C Leave 保障）：</strong>${appText}舊簽證到期至獲批期間（${waitDays} 日）屬合法連續居留，<strong>沒有斷簽</strong>亦照常計入 5 年 ILR 年期。新簽證有效期直接由獲批日（${formatDMY(approvalMs)}）起計 ${renMonths / 12} 年至 <strong>${formatDMY(finalExpMs)}</strong>，不涉及 28 日結轉上限。`);
+            } else {
+              const carryOver = Math.min(diffFromOldExp, 28);
+              const lostDays = Math.max(0, diffFromOldExp - 28);
+              const baseMs = addDaysUTC(approvalMs, carryOver);
+              finalExpMs = addMonthsUTC(baseMs, renMonths);
+              finalExpNote = `已結轉 ${carryOver} 日`;
+
+              if (lostDays > 0) {
+                setAlert(els.renewalAlert, 'warning', `<strong>觸及 28 日結轉上限：</strong>續簽於舊到期日前 ${diffFromOldExp} 日獲批，最多只可結轉 28 日剩餘年期（損失 ${lostDays} 日）。新簽證預計到期日為 <strong>${formatDMY(finalExpMs)}</strong>。`);
+              } else {
+                setAlert(els.renewalAlert, 'success', `<strong>無縫續簽：</strong>續簽於舊到期日前 ${diffFromOldExp} 日獲批，剩餘的 ${carryOver} 日可全數結轉至新簽證，預計新到期日為 <strong>${formatDMY(finalExpMs)}</strong>。`);
+              }
+            }
+          } else if (appMs) {
+            if (isLateApplication) {
+              setAlert(els.renewalAlert, 'danger', `<strong>警告：</strong>遞交日（${formatDMY(appMs)}）晚於舊簽證到期日（${formatDMY(initExpMs)}），存在逾期續簽與斷簽風險。`);
+            } else {
+              setAlert(els.renewalAlert, 'info', '<strong>已準時遞交申請：</strong>請填寫「續簽批准日（或預計獲批日）」以推算最終簽證到期日。');
+            }
+          }
+        }
+      } else {
+        setAlert(els.renewalAlert, '', '');
+      }
+
+      // 3. 里程碑計算
+      let earliestIlrMs = null;
+      let targetIlrMs = null;
+      let earliestBcMs = null;
+
+      if (startMs) {
+        const fiveYearsMs = addMonthsUTC(startMs, 60);
+        earliestIlrMs = addDaysUTC(fiveYearsMs, -28);
+        targetIlrMs = parseISO(state.customTargetIlr) || earliestIlrMs;
+        earliestBcMs = addMonthsUTC(targetIlrMs, 12);
+      }
+
+      els.mStart.textContent = formatDMY(startMs);
+      els.mStartNote.textContent = startMs ? (includePreArrivalAsAbsence ? '以簽證批准日起算' : '以首次抵英日起算') : '待輸入日期';
+      els.mInitExp.textContent = formatDMY(initExpMs);
+      els.mFinalExp.textContent = formatDMY(finalExpMs);
+      els.mFinalExpNote.textContent = finalExpMs ? finalExpNote : '待輸入日期';
+      els.mEarliestIlr.textContent = formatDMY(earliestIlrMs);
+      els.mEarliestBc.textContent = formatDMY(earliestBcMs);
+
+      if (!state.customTargetIlr && earliestIlrMs) {
+        setDateField('targetIlrDate', formatISO(earliestIlrMs));
+      } else {
+        setDateField('targetIlrDate', state.customTargetIlr);
+      }
+
+      if (finalExpMs && earliestIlrMs) {
+        const bufferDays = dayIndex(finalExpMs) - dayIndex(earliestIlrMs);
+        if (bufferDays < 0) {
+          setAlert(els.coverageAlert, 'danger', `<strong>簽證覆蓋不足（相差 ${Math.abs(bufferDays)} 日）：</strong>最終簽證到期日（${formatDMY(finalExpMs)}）早於最早可申請 ILR 日期（${formatDMY(earliestIlrMs)}），你需要辦理續簽或額外延期以填補空窗期。`);
+        } else {
+          setAlert(els.coverageAlert, 'success', `<strong>簽證覆蓋充足：</strong>最終簽證到期日比最早可申請 ILR 日期多出 <strong>${bufferDays} 日</strong>緩衝空間，足夠直接銜接申請 ILR。`);
+        }
+      } else {
+        setAlert(els.coverageAlert, '', '');
+      }
+
+      // 4. 離境日數計算
+      const absentSet = new Set();
+
+      if (includePreArrivalAsAbsence && validFromMs && arrivalMs) {
+        const sIdx = dayIndex(validFromMs);
+        const eIdx = dayIndex(arrivalMs);
+        for (let d = sIdx; d < eIdx; d++) absentSet.add(d);
+      }
+
+      state.trips.forEach(t => {
+        const dMs = parseISO(t.dep);
+        const rMs = parseISO(t.ret);
+        if (dMs && rMs && rMs > dMs) {
+          const sIdx = dayIndex(dMs) + 1;
+          const eIdx = dayIndex(rMs) - 1;
+          for (let d = sIdx; d <= eIdx; d++) absentSet.add(d);
+        }
+      });
+
+      const allAbsentSorted = Array.from(absentSet).sort((a, b) => a - b);
+
+      let maxRolling = 0;
+      let rollingPool = allAbsentSorted;
+      if (startMs && targetIlrMs) {
+        const minIdx = dayIndex(startMs);
+        const maxIdx = dayIndex(targetIlrMs);
+        rollingPool = allAbsentSorted.filter(d => d >= minIdx && d <= maxIdx);
+      }
+      let left = 0;
+      for (let right = 0; right < rollingPool.length; right++) {
+        while (rollingPool[right] - rollingPool[left] >= 365) left++;
+        const count = right - left + 1;
+        if (count > maxRolling) maxRolling = count;
+      }
+
+      let ilrLast12 = 0;
+      if (targetIlrMs) {
+        const minIdx = dayIndex(addMonthsUTC(targetIlrMs, -12)) + 1;
+        const maxIdx = dayIndex(targetIlrMs);
+        ilrLast12 = allAbsentSorted.filter(d => d >= minIdx && d <= maxIdx).length;
+      }
+
+      let bc5y = 0;
+      let bcLast12 = 0;
+      if (earliestBcMs) {
+        const bcEndIdx = dayIndex(earliestBcMs);
+        const bc5StartIdx = dayIndex(addMonthsUTC(earliestBcMs, -60)) + 1;
+        const bc1StartIdx = dayIndex(addMonthsUTC(earliestBcMs, -12)) + 1;
+        bc5y = allAbsentSorted.filter(d => d >= bc5StartIdx && d <= bcEndIdx).length;
+        bcLast12 = allAbsentSorted.filter(d => d >= bc1StartIdx && d <= bcEndIdx).length;
+      }
+
+      updateProgress(els.valRolling, els.barRolling, maxRolling, 180);
+      updateProgress(els.valIlrLast12, els.barIlrLast12, ilrLast12, 180);
+      updateProgress(els.valBc5y, els.barBc5y, bc5y, 450);
+      updateProgress(els.valBcLast12, els.barBcLast12, bcLast12, 90);
+
+      renderTrips();
+    }
+
+    function renderTrips() {
+      if (!state.trips.length) {
+        els.tripList.innerHTML = '<div class="empty-state">暫時未有離境紀錄。如有離開英國，請於上方新增行程。</div>';
+        return;
+      }
+
+      const sorted = [...state.trips].sort((a, b) => (b.dep || '').localeCompare(a.dep || ''));
+      els.tripList.innerHTML = sorted.map(t => {
+        const dMs = parseISO(t.dep);
+        const rMs = parseISO(t.ret);
+        const days = (dMs && rMs) ? Math.max(0, dayIndex(rMs) - dayIndex(dMs) - 1) : 0;
+        return `
+          <div class="trip-item">
+            <div class="trip-info">
+              <div class="trip-name">${escapeHtml(t.name || '未命名行程')}</div>
+              <div class="trip-dates">${escapeHtml(isoToDMY(t.dep))} → ${escapeHtml(isoToDMY(t.ret))}</div>
+            </div>
+            <div class="trip-right">
+              <span class="days-pill">${days} 完整離境日</span>
+              <button type="button" class="btn btn-danger-soft" onclick="deleteTrip('${t.id}')">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteTrip = function(id) {
+      state.trips = state.trips.filter(t => t.id !== id);
+      calculateAndRender();
+    };
+
+    window.openModal = function(id) {
+      document.getElementById(id).classList.add('open');
+    };
+
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.remove('open');
+    };
+
+    function autoCalcInitExpiry() {
+      const vf = parseISO(state.validFrom);
+      if (vf && !state.initialExpiryManual) {
+        state.initialExpiry = formatISO(addMonthsUTC(vf, Number(state.initialDuration) || 30));
+        setDateField('initialExpiry', state.initialExpiry);
+      }
+    }
+
+    bindDateInput('validFrom', iso => {
+      state.validFrom = iso;
+      state.initialExpiryManual = false;
+      autoCalcInitExpiry();
+      calculateAndRender();
+    });
+
+    bindDateInput('initialExpiry', iso => {
+      state.initialExpiry = iso;
+      state.initialExpiryManual = Boolean(iso);
+      calculateAndRender();
+    });
+
+    bindDateInput('arrivalDate', iso => {
+      state.arrivalDate = iso;
+      calculateAndRender();
+    });
+
+    bindDateInput('renewalAppDate', iso => {
+      state.renewalAppDate = iso;
+      calculateAndRender();
+    });
+
+    bindDateInput('renewalApprovalDate', iso => {
+      state.renewalApprovalDate = iso;
+      calculateAndRender();
+    });
+
+    bindDateInput('targetIlrDate', iso => {
+      state.customTargetIlr = iso;
+      calculateAndRender();
+    });
+
+    bindDateInput('tripDep', null);
+    bindDateInput('tripRet', null);
+
+    els.initialDuration.addEventListener('change', e => {
+      state.initialDuration = Number(e.target.value);
+      state.initialExpiryManual = false;
+      autoCalcInitExpiry();
+      if (state.initialDuration === 30) {
+        state.hasRenewal = true;
+        els.hasRenewal.checked = true;
+        els.renewalFields.classList.remove('hidden');
+      }
+      calculateAndRender();
+    });
+
+    els.hasRenewal.addEventListener('change', e => {
+      state.hasRenewal = e.target.checked;
+      els.renewalFields.classList.toggle('hidden', !state.hasRenewal);
+      calculateAndRender();
+    });
+
+    els.renewalDuration.addEventListener('change', e => {
+      state.renewalDuration = Number(e.target.value);
+      calculateAndRender();
+    });
+
+    els.resetIlrBtn.addEventListener('click', () => {
+      state.customTargetIlr = '';
+      calculateAndRender();
+    });
+
+    els.tripForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const depISO = parseDMYToISO(els.tripDep.value);
+      const retISO = parseDMYToISO(els.tripRet.value);
+      if (!depISO || !retISO) {
+        alert('請以 dd/mm/yyyy 格式輸入正確的離英及回英日期（例如 22/08/2026）。');
+        return;
+      }
+      if (parseISO(retISO) < parseISO(depISO)) {
+        alert('回英日期不可早於離英日期。');
+        return;
+      }
+      state.trips.push({
+        id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+        name: els.tripName.value.trim() || '離境行程',
+        dep: depISO,
+        ret: retISO
+      });
+      els.tripName.value = '';
+      setDateField('tripDep', '');
+      setDateField('tripRet', '');
+      calculateAndRender();
+    });
+
+    els.clearAllBtn.addEventListener('click', () => {
+      if (!confirm('確定要清除所有已輸入的簽證日期與離境紀錄嗎？')) return;
+      safeClear();
+      state = getDefaultState();
+      syncInputsFromState();
+      calculateAndRender();
+      closeModal('privacyModal');
+      showBackupStatus('success', '已清除所有本地資料。');
+    });
+
+    syncInputsFromState();
+    calculateAndRender();
+  </script>
+</body>
+</html>
